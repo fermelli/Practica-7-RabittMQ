@@ -24,34 +24,38 @@ async function initRabbit() {
 async function startServer() {
   await initRabbit();
   const app = express();
-  const users = [];
+  const students = [];
 
   app.use(bodyParser.json());
 
   app.post("/register", async (req, res) => {
-    const { name, email, cell } = req.body;
-    if (!name || !email || !cell) {
+    const { name, email, cell, course } = req.body;
+    if (!name || !email || !cell || !course) {
       return res
         .status(400)
-        .json({ error: "Campos requeridos: name, email, cell" });
+        .json({ error: "Campos requeridos: name, email, cell, course" });
     }
-    const user = {
+    const student = {
       id: Date.now(),
       name,
       email,
       cell,
+      course,
       createdAt: new Date().toISOString(),
     };
-    users.push(user);
-    const payload = { type: "NEW_USER", user };
+    students.push(student);
+    const type = course.toLowerCase().includes("lleno")
+      ? "WAITLIST"
+      : "NEW_STUDENT";
+    const payload = { type, user: student };
     channel.sendToQueue(QUEUE, Buffer.from(JSON.stringify(payload)), {
       persistent: true,
     });
     console.log("[Producer] Mensaje publicado:", payload);
-    return res.status(201).json({ ok: true, user });
+    return res.status(201).json({ ok: true, student });
   });
 
-  app.get("/users", (_req, res) => res.json(users));
+  app.get("/students", (_req, res) => res.json(students));
 
   app.listen(PORT, () => {
     console.log(`[Producer] API en http://localhost:${PORT}`);

@@ -2,8 +2,15 @@
 
 Dos microservicios que se comunican mediante una cola RabbitMQ:
 
-- **Producer**: API REST que registra usuarios y publica eventos en la cola.
-- **Consumer**: Worker que lee la cola y simula el envío de correos de bienvenida.
+- **Producer**: API REST que registra estudiantes y publica eventos en la cola según el curso.
+- **Consumer**: Worker que lee la cola y procesa cada tipo de evento con una notificación diferente.
+
+## Tipos de eventos
+
+| Tipo          | Condición                      | Acción en el Consumer                  |
+| ------------- | ------------------------------ | -------------------------------------- |
+| `NEW_STUDENT` | `course` no contiene `"lleno"` | Simula correo de bienvenida            |
+| `WAITLIST`    | `course` contiene `"lleno"`    | Simula notificación de lista de espera |
 
 ## Requisitos
 
@@ -21,38 +28,56 @@ cp producer/.env.example producer/.env
 cp consumer/.env.example consumer/.env
 ```
 
-### 2. Levantar RabbitMQ
+### 2. Instalar dependencias
+
+```bash
+cd producer && npm install
+cd ../consumer && npm install
+```
+
+### 3. Levantar RabbitMQ
 
 ```bash
 docker-compose up -d
 ```
 
-### 3. Iniciar el Producer (Terminal 2)
+### 4. Iniciar el Producer (Terminal 2)
 
 ```bash
 cd producer
 node index.js
 ```
 
-### 4. Iniciar el Consumer (Terminal 3)
+### 5. Iniciar el Consumer (Terminal 3)
 
 ```bash
 cd consumer
 node index.js
 ```
 
-### 5. Registrar un usuario (Terminal 4)
+### 6. Registrar estudiantes (Terminal 4)
 
 ```bash
+# Estudiante normal → NEW_STUDENT
 curl -X POST http://localhost:3000/register \
   -H "Content-Type: application/json" \
-  -d '{"name":"Ana Gutierrez","email":"ana@ejemplo.com","cell":"71234567"}'
+  -d '{"name":"Ana Gutierrez","email":"ana@ejemplo.com","cell":"71234567","course":"Programacion Web"}'
+
+# Estudiante normal → NEW_STUDENT
+curl -X POST http://localhost:3000/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Carlos Rios","email":"carlos@ejemplo.com","cell":"72345678","course":"Base de Datos"}'
+
+# Curso lleno → WAITLIST
+curl -X POST http://localhost:3000/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Maria Lopez","email":"maria@ejemplo.com","cell":"73456789","course":"Redes lleno"}'
 ```
 
-### 6. Ver usuarios registrados
+### 7. Ver estudiantes registrados
 
 ```bash
-curl http://localhost:3000/users
+curl http://localhost:3000/students
 ```
 
 ## Consola de administración RabbitMQ
